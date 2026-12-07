@@ -26,8 +26,9 @@ import sys
 STEP_RE = re.compile(r"Step (\d+): (.*)")
 KV_RE = re.compile(r"(\w+)=([-+0-9.eE]+|nan|inf)")
 # Training progress: openpi's tqdm_loggable logs (no TTY on CHTC), e.g.
-# "Progress on: 1200/2000 rate:2.1s/it remaining:28:00 elapsed:41:10 postfix:-"
-TRAIN_PROGRESS_RE = re.compile(r"Progress on: (\S+)/(\d+) rate:(\S+) remaining:(\S+) elapsed:(\S+)")
+# "Progress on: 258it/2.00kit rate:1.3s/it remaining:36:43 elapsed:06:11 postfix:-"
+# (before the first step: "Progress on: -/2000 rate:- remaining:? ...")
+TRAIN_PROGRESS_RE = re.compile(r"Progress on: (\S+)/(\S+) rate:(\S+) remaining:(\S+) elapsed:(\S+)")
 # Plain tqdm bars, e.g. compute_norm_stats' "Computing stats: 670/670 [00:56<00:00, 11.78it/s]".
 # Not training progress: train.py's bar only appears as TRAIN_PROGRESS_RE lines.
 BAR_RE = re.compile(r"([\w ]+):\s+\d+%\|.*?\| (\d+)/(\d+) \[([0-9:]+)<")
@@ -75,6 +76,7 @@ def parse(lines: list[str]) -> tuple[dict[str, list[tuple[int, float]]], dict[st
                 metrics.setdefault(k, []).append((step, float(v)))
         elif m := TRAIN_PROGRESS_RE.search(line):
             done, total, rate, left, elapsed = m.groups()
+            done, total = done.removesuffix("it"), total.removesuffix("it")
             info["progress"] = f"{done}/{total} steps, {elapsed} elapsed, ~{left} left ({rate})"
         elif m := BAR_RE.search(line):
             desc, done, total, elapsed = m.groups()

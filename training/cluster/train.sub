@@ -28,13 +28,19 @@ when_to_transfer_output = ON_EXIT
 transfer_output_files = $(Cluster)_$(Process)_results
 
 # gpu4003 has a broken libcuda symlink in its container init (from the RL repo's experience).
-requirements = (Target.HasCHTCStaging == true) && (Machine =!= "gpu4003.chtc.wisc.edu")
+# hsharma-chtcgpu4000 (H200): pi05_badfish hung on the first train step there twice
+# (jobs 12770228, 12773452, 2026-12-07): the GPU never finished step 0, ~0% GPU use.
+requirements = (Target.HasCHTCStaging == true) && (Machine =!= "gpu4003.chtc.wisc.edu") && \
+               (Machine =!= "hsharma-chtcgpu4000.chtc.wisc.edu")
 
 # A full pi0.5 fine-tune needs > 70 GB of GPU memory (openpi README): H100/H200 only.
 request_gpus = 1
 require_gpus = regexp("H100|H200", DeviceName)
 request_cpus = 8
-request_memory = 96GB
+# The final checkpoint save copies params + optimizer state (~50 GB) to host RAM before writing
+# it; with 96 GB the job sat at 85 GB and froze in the save (job 12773469, 2026-12-07).
+# The H100/H200 nodes have 1-2 TB.
+request_memory = 192GB
 # openpi_cache (~12.5 GB pi05_base) + datasets (~2 GB) + one checkpoint of params, EMA and
 # optimizer state (~50 GB, written once at the end), with headroom.
 request_disk = 120GB
