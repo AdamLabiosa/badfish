@@ -1,0 +1,1 @@
+python*-m*badfish_openpi.train*pi05_badfish*--exp-name=pilot_2k*--num-train-steps=2000

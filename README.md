@@ -122,9 +122,9 @@ python plot_mocap_trajectory.py            # newest run; --no-show only writes t
 ## 2. Record a demonstration
 
 ```bash
-python record_mocap_camera.py --list-cameras      # find the camera index (saves a snapshot of each)
-python record_mocap_camera.py --name pick_cup_01
-python record_mocap_camera.py --name gut_01 --preset gut_fish   # fish gutting, with step labels
+python record_mocap_camera.py 8 --preset gut_fish    # rigid body 8; run again for each demo
+python record_mocap_camera.py --list-cameras      # camera indices, if picking them by hand
+python record_mocap_camera.py 8 --name pick_cup_01   # or choose the name yourself
 ```
 
 1. A status line shows whether the rigid body is tracked and where the flange would be in the arm
@@ -134,27 +134,36 @@ python record_mocap_camera.py --name gut_01 --preset gut_fish   # fish gutting, 
 3. **Hold the end effector still for 1–2 s**, do the motion, hold still again.
    Press **SPACE** each time the next step of the task starts (step 1 starts with the recording;
    **u** undoes the last mark). The status line shows the current step.
-4. Press **Enter** (or Ctrl+C) to stop and save.
+4. With named steps (`--preset` or `--steps`), press **SPACE** once more at the end of the last
+   step to stop and save: 4 presses in total for `gut_fish`. **Enter** (or Ctrl+C) stops and saves
+   at any time. A SPACE within 1 s of the last one is ignored (double-tap or held key).
 
-Outputs in `recordings/<date>/`: `<name>.csv` (every mocap frame, raw and in the arm frame),
-`<name>.mp4` (video synchronized to the CSV) and `<name>_meta.json` (settings, which calibration
-was used, `task`, and `steps`). `steps` is a list of `{"name", "start_s"}`, timed on the CSV's
+Run the same command again for the next demo. Each one gets its own folder,
+`recordings/<date>/gut_fish_001/`, then `gut_fish_002/`, and so on. Numbers continue across days, and
+quitting before recording starts doesn't use one up. To discard a bad demo, delete its folder.
+
+Outputs in that folder (or directly in `recordings/<date>/` with `--name`): `<name>.csv` (every mocap frame, raw and in the arm frame),
+`<name>.mp4` (wrist camera), `<name>_global.mp4` (global camera) and `<name>_meta.json` (settings,
+which calibration was used, which video is which camera, `task`, and `steps`). Both videos are on
+the CSV's clock and cover the same time (the cameras are not hardware-synced). If either camera
+stops sending frames for 2 s, the recording stops with an error: don't use that demo. `steps` is a list of `{"name", "start_s"}`, timed on the CSV's
 `capture_time_s` clock. If the number of marks doesn't match `--steps`, the recorder warns; fix the
 times in `_meta.json` by hand.
 
 | Flag | What it does |
 |---|---|
-| `--name` | Base file name (default `demo_<timestamp>`). Refuses to overwrite an existing recording. |
-| `--camera N` | Camera index (default `0`) or a stream URL. Indices can change when devices are plugged in, so re-check with `--list-cameras`. |
+| `--name` | Base file name (default: the next `<preset>_NNN`, or `demo_NNN` without a preset, in its own folder). Refuses to overwrite an existing recording. |
+| `--camera N` | Wrist camera index or stream URL. Default (macOS only): found by device name (Innomaker U20CAM-720P). Indices can change when devices are plugged in, so re-check with `--list-cameras` if you use them. |
+| `--global-camera N` | Same for the global camera (default: Innomaker U20CAM-1080p-S1, by name). `none` records only the wrist camera. On Windows/Linux, pass both `--camera` and `--global-camera`. |
 | `--list-cameras` | Probe cameras: resolution, actual frame rate, and a snapshot of each (to tell them apart). |
-| `--width`, `--height`, `--fps` | Request a camera resolution / frame rate. |
+| `--width`, `--height`, `--fps` | Resolution / frame rate requested from both cameras (default 1280x720 at 30 fps). |
 | `--countdown S` | Delay between pressing Enter and recording (default 3 s), so you can pick up the end effector. |
 | `--calibration PATH` | Calibration `_solution.json` to use (default: newest). |
 | `--no-calibration` | Record raw mocap only (no arm-frame columns or reach check). |
 | `--tool-length MM` | Tool length for the reach check (default: from the calibration run). |
 | `--preset NAME` | Task and step names from `task_presets.json`, so labels are spelled the same in every demo. `gut_fish` = "gut the fish", steps: cut open the belly → switch the tool to scooper → remove the guts → switch the tool to knife. Add new tasks there. |
 | `--task TEXT` | Task instruction saved in `_meta.json`, used as the label by `preprocessing/convert_to_lerobot.py`. Overrides the preset's. |
-| `--steps NAME …` | Names of the task's steps, in order. Mark when each starts with SPACE while recording. SPACE works without `--steps` too; steps are then named `step 1`, `step 2`, … |
+| `--steps NAME …` | Names of the task's steps, in order. Mark when each starts with SPACE while recording; SPACE after the last one stops. Without `--steps` or a preset, SPACE keeps adding steps named `step 1`, `step 2`, … and Enter stops. |
 
 To view a recording with its 3D path: `python visualize_run.py <name>`.
 

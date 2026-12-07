@@ -1,0 +1,48 @@
+# CHTC submit file for openpi (pi0.5) fine-tuning and offline evaluation.
+#
+# One line of commands.txt = one job (a `*`-joined command, see train.sh). Submit from the
+# access point with ./training/cluster/cluster_submit.sh (after copy_to_cluster.sh).
+# Adapted from learning_to_act_while_thinking/cluster/eval.sub.
+
+# Bump with every rebuild of training/Dockerfile.
+container_image = docker://labiosa/badfish_openpi:0.1.0
+universe = container
+
+executable = train.sh
+arguments = $(command) $(Cluster) $(Process)
+
+log = logs/$(Cluster)_$(Process).log
+error = logs/$(Cluster)_$(Process).err
+output = logs/$(Cluster)_$(Process).out
+# Stream stdout/stderr to the access point (`tail -f logs/<cluster>_0.out`): CHTC refuses
+# condor_ssh_to_job, so this is the only view into a running job.
+stream_output = true
+stream_error = true
+
+should_transfer_files = YES
+# ~/.wandb_key on the access point (printf '%s' '<key>' > ~/.wandb_key && chmod 600 ~/.wandb_key).
+# code_tarball_name.txt is written by copy_to_cluster.sh.
+transfer_input_files = $ENV(HOME)/.wandb_key, code_tarball_name.txt
+when_to_transfer_output = ON_EXIT
+# Logs, wandb run dir, norm stats and eval JSON only. Checkpoints go to /staging (train.sh).
+transfer_output_files = $(Cluster)_$(Process)_results
+
+# gpu4003 has a broken libcuda symlink in its container init (from the RL repo's experience).
+requirements = (Target.HasCHTCStaging == true) && (Machine =!= "gpu4003.chtc.wisc.edu")
+
+# A full pi0.5 fine-tune needs > 70 GB of GPU memory (openpi README): H100/H200 only.
+request_gpus = 1
+require_gpus = regexp("H100|H200", DeviceName)
+request_cpus = 8
+request_memory = 96GB
+# openpi_cache (~12.5 GB pi05_base) + datasets (~2 GB) + one checkpoint of params, EMA and
+# optimizer state (~50 GB, written once at the end), with headroom.
+request_disk = 120GB
+
+# "medium" = up to 24 h. The smoke run fits "short" (12 h, more machines); -a lines are
+# applied just before `queue`, so this overrides the default below:
+#   CONDOR_ARGS='-a JobLength=short' ./training/cluster/cluster_submit.sh
+JobLength = medium
++GPUJobLength = "$(JobLength)"
+
+queue command from commands.txt

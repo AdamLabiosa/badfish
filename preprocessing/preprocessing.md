@@ -1,5 +1,11 @@
 # Preprocessing: recordings → LeRobot dataset for pi0.5
 
+> **Training path in use (2026-12-02): openpi.** `convert_to_openpi.py` writes the LeRobot v2.1
+> dataset that openpi reads. It uses the same demos, poses and frame timing as below, and its own
+> venv (`.venv-openpi`, `requirements-openpi.txt`). See `training/training.md` for conversion and
+> CHTC training. The rest of this page covers `convert_to_lerobot.py` (LeRobot v3.0 for HF's
+> `lerobot-train`), which is still the source of the shared planning/pose/frame code.
+
 `convert_to_lerobot.py` turns demos from `data_collection/recordings/` into a
 [LeRobot](https://github.com/huggingface/lerobot) v3.0 dataset. That is the format
 `lerobot-train --policy.type=pi05` fine-tunes on. The output is one self-contained folder
@@ -57,8 +63,13 @@ Cameras are found per demo: `<name>.mp4` is named `--main-camera` (default `main
 All demos in a dataset must have the same cameras (`--cameras` picks a subset).
 
 **Requirement for the recorder:** each video must be on the recording's clock, with frame k
-captured at t ≈ k / fps from the first mocap sample. This is what `record_mocap_camera.py` does now
-for its one camera. A second camera written the same way needs no changes here.
+captured at t ≈ k / fps from the first mocap sample. `record_mocap_camera.py` does this for both of
+its cameras, `wrist` and `global`, and lists them under `"videos"` in `_meta.json`.
+
+**Choosing cameras for training:** by default both are included. Use `--cameras wrist` or
+`--cameras global` for one; only the chosen videos are checked. Use a different `--repo-id` for each
+version. Older single-camera demos (like `test_06`) call their camera `main`; to use them with new
+ones, pass `--main-camera wrist --cameras wrist`.
 
 Name cameras the way the deployed robot will (e.g. `--main-camera wrist`): the policy expects the
 same keys and image size at inference.
@@ -77,16 +88,16 @@ Training starting point (see the [LeRobot pi0.5 docs](https://huggingface.co/doc
 `lerobot-train --policy.type=pi05 --policy.pretrained_path=lerobot/pi05_base --dataset.repo_id=...`.
 Use the same lerobot version on CHTC as here (0.7.0) so the dataset format matches.
 
-## Status and next steps (as of 2026-11-17)
+## Status and next steps (as of 2026-11-17; for the 12-01 demos and openpi see training/training.md)
 
 - **Tested:** converted `11-12-2026/test_06` (1 episode, 1063 frames) and loaded it back with
   lerobot 0.7.0. Image shapes, q01/q99 stats and `action[t] == state[t+1]` all check out. No training
   run has been tried yet.
 - **Which data to use:** only `test_06` is trusted so far. The other `11-05` / `11-12` demos are of
   unknown quality, and `10-27` has no `_meta.json`, so it is never picked up.
-- **Next:** demos will be re-recorded with a **second camera**. `record_mocap_camera.py` only records
-  one camera so far. It needs a second capture loop writing `<name>_<cam>.mp4` on the same clock
-  (see "Cameras / the second view"), ideally also listing `"videos"` and `"task"` in `_meta.json`.
+- **Next:** re-record the demos. Since 2026-12-01, `record_mocap_camera.py` records the wrist and
+  global cameras together (see "Cameras / the second view"). In hand-held demos the global camera
+  sees a person and a parked arm, but a moving arm at rollout, so compare wrist-only with both.
 - **Step labels:** `record_mocap_camera.py --task "..." --steps A B C` now saves `task` and
   `steps` (start times, SPACE while recording) in `_meta.json`. The converter uses `task` as the
   label but ignores `steps` for now. To train on per-step prompts, add a flag that sets each frame's

@@ -1,0 +1,22 @@
+# Lines for commands.txt (copy the ones you want there; commands.txt itself must hold only
+# job lines). Words are joined with `*` because HTCondor splits arguments on whitespace, so
+# no value may contain a space. Leading NAME=value words are exported (see train.sh).
+
+# 1. Smoke test (~60 steps): offline weights load, data loads, memory fits, a checkpoint is
+#    staged. Submit with CONDOR_ARGS='-a JobLength=short'. Look for the step time in the log.
+python*-m*badfish_openpi.train*pi05_badfish_smoke*--exp-name=smoke
+
+# 1b. Pilot: the first 1/10 of the full run (same config and LR schedule, 2k steps, ~1 h):
+#    checks the loss falls on this data and benchmarks the job ([timing] lines in the log).
+#    Also stages a checkpoint, so the offline eval (3.) can be tried on it. JobLength=short.
+python*-m*badfish_openpi.train*pi05_badfish*--exp-name=pilot_2k*--num-train-steps=2000
+
+# 2. Full fine-tune (20k steps). Only the final checkpoint's params (~12.5 GB) are staged.
+python*-m*badfish_openpi.train*pi05_badfish*--exp-name=gut_fish_v1
+
+#    Overrides go after the config name, as for openpi's train.py, e.g.
+python*-m*badfish_openpi.train*pi05_badfish*--exp-name=gut_fish_v1_30k*--num-train-steps=30000
+
+# 3. Offline eval of a staged checkpoint on the held-out demos (the path is printed in the
+#    training job's results, staged_checkpoints.txt).
+python*-m*badfish_openpi.eval_offline*--config*pi05_badfish*--checkpoint*/staging/l/labiosa/badfish/checkpoints/pi05_badfish/gut_fish_v1_<cluster>/19999*--out*outputs/chtc/eval.json

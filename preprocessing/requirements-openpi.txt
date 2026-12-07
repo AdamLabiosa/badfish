@@ -1,0 +1,20 @@
+# Converter venv for the openpi training path (see training/training.md):
+#   uv venv --python 3.11 preprocessing/.venv-openpi
+#   uv pip install --python preprocessing/.venv-openpi/bin/python -r preprocessing/requirements-openpi.txt
+# The lerobot commit MUST match the one openpi pins in its pyproject.toml ([tool.uv.sources]),
+# at the openpi commit the training image is built from (training/Dockerfile, OPENPI_COMMIT):
+# openpi reads LeRobot v2.1 datasets, which newer lerobot (0.7.0, v3.0) can't write.
+lerobot @ git+https://github.com/huggingface/lerobot@0cf864870cf29f4738d3ade893e6fd13fbd7cdb5
+# The lerobot commit doesn't pin its own dependencies; these match openpi's uv.lock at that commit,
+# so the dataset is written by the same library versions that read it on CHTC.
+numpy==1.26.4
+pyarrow==20.0.0
+datasets==3.6.0
+huggingface-hub==0.32.3
+pandas==2.2.3
+pillow==11.2.1
+fsspec==2025.3.0
+torch==2.7.1
+torchvision==0.22.1
+opencv-python-headless<4.12  # 4.12+ needs numpy 2
+scipy

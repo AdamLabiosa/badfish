@@ -200,8 +200,10 @@ def plan_episode(csv: Path, args: argparse.Namespace, tasks: Dict[str, str]) -> 
             ep.problems.append(str(exc))
             return ep
 
-    # Every camera must cover the window.
+    # Every camera used must cover the window.
     for cam, path in ep.videos.items():
+        if args.cameras and cam not in args.cameras:
+            continue
         fps, frames = video_info(path)
         if fps <= 0 or frames <= 0:
             ep.problems.append(f"can't read video {path.name}")
