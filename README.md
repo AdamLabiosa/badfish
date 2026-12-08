@@ -161,7 +161,7 @@ times in `_meta.json` by hand.
 | `--calibration PATH` | Calibration `_solution.json` to use (default: newest). |
 | `--no-calibration` | Record raw mocap only (no arm-frame columns or reach check). |
 | `--tool-length MM` | Tool length for the reach check (default: from the calibration run). |
-| `--preset NAME` | Task and step names from `task_presets.json`, so labels are spelled the same in every demo. `gut_fish` = "gut the fish", steps: cut open the belly → switch the tool to scooper → remove the guts → switch the tool to knife. Add new tasks there. |
+| `--preset NAME` | Task and step names from `task_presets.json`, so labels are spelled the same in every demo. `gut_fish` = "gut the fish", steps: cut open the belly → switch the tool to scooper → remove the guts → switch the tool to knife. `gut_fish_tool_closed` = same task, starting with the tool closed: open the knife → cut open the belly → switch the tool to scooper → remove the guts → close the tool (6 SPACE presses). Add new tasks there. |
 | `--task TEXT` | Task instruction saved in `_meta.json`, used as the label by `preprocessing/convert_to_lerobot.py`. Overrides the preset's. |
 | `--steps NAME …` | Names of the task's steps, in order. Mark when each starts with SPACE while recording; SPACE after the last one stops. Without `--steps` or a preset, SPACE keeps adding steps named `step 1`, `step 2`, … and Enter stops. |
 

@@ -7,5 +7,15 @@
       "remove the guts",
       "switch the tool to knife"
     ]
+  },
+  "gut_fish_tool_closed": {
+    "task": "gut the fish",
+    "steps": [
+      "open the knife",
+      "cut open the belly",
+      "switch the tool to scooper",
+      "remove the guts",
+      "close the tool"
+    ]
   }
 }
