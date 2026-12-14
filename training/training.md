@@ -59,10 +59,13 @@ Configs (`training/badfish_openpi/configs.py`):
 ## Each dataset / run
 
 ```bash
-# 1. convert (from preprocessing/): 19 train demos + 2 held out for the offline eval
+# 1. convert (from preprocessing/): the 12-01, 12-08 and 12-10 demos -> badfish/gut_fish_1210_wrist
+#    (+ _eval for the held-out ones). Demos with mocap tracking gaps are skipped automatically.
 cd preprocessing
-.venv-openpi/bin/python convert_to_openpi.py ../data_collection/recordings/12-01-2026 \
-    --holdout gut_fish_020 gut_fish_021 --dry-run        # check, then drop --dry-run, add --tar
+R=../data_collection/recordings
+.venv-openpi/bin/python convert_to_openpi.py $R/12-01-2026 $R/12-08-2026 $R/12-10-2026 \
+    --exclude gut_fish_023 --holdout gut_fish_020 gut_fish_021 gut_fish_064 gut_fish_065 \
+    --max-gap 0.15 --dry-run                             # check, then drop --dry-run, add --tar
 cd ..
 
 # 2. upload datasets and code
@@ -117,7 +120,9 @@ traceback. The loss is the training flow-matching loss only; openpi has no valid
 For held-out numbers, use the offline eval below. wandb also logs the same metrics, offline,
 synced after the job (see setup step 5).
 
-**Offline eval.** Queue the `eval_offline` line from `commands_examples.txt` with the staged checkpoint path. It reports the position (mm) and rotation (deg) error of the predicted chunks on the 2 held-out demos, at horizons 1–30, next to a "hold the current pose" baseline. Use it to compare runs before trying one on the arm.
+**Offline eval.** It reports the position (mm) and rotation (deg) error of the predicted chunks on the held-out demos (the dataset's `_eval` set: `gut_fish_020`, `021`, `064`, `065`), at horizons 1–30, next to a "hold the current pose" baseline. Use it to compare runs before trying one on the arm.
+- **Automatic:** every `badfish_openpi.train` job runs it on its final checkpoint after training, on the same GPU. `eval.json` and `eval.log` come home in the results. It can't fail the job or stop the checkpoint from being staged: errors are only reported, and it is cut off after `AUTO_EVAL_TIMEOUT_S` (default 3600). Put `AUTO_EVAL=0` in front of the command to skip it.
+- **Separately:** for an older checkpoint, another held-out set (`--dataset`), or a run trained with model/data overrides (the automatic eval rebuilds the config by name), queue the `eval_offline` line from `commands_examples.txt` with the staged checkpoint path. Use `DATASETS=gut_fish_1210_wrist_eval.tar` so only the eval set is unpacked.
 
 ## Job layout on CHTC
 

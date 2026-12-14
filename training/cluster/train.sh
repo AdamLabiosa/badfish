@@ -43,7 +43,7 @@ WORK_DIR="${initial_dir}/${job_id}_work"
 RESULTS_PATH="${initial_dir}/${job_id}_results"
 OUTPUT_PATH="outputs/chtc"
 # Datasets to unpack (tars in $STAGING/datasets). Override with DATASETS=a.tar,b.tar in the command.
-DATASETS="${DATASETS:-gut_fish_1201_wrist.tar,gut_fish_1201_wrist_eval.tar}"
+DATASETS="${DATASETS:-gut_fish_1210_wrist.tar,gut_fish_1210_wrist_eval.tar}"
 
 # Wall-clock marks for benchmarking: "[timing] <what>: <seconds since job start> s".
 mark() { echo "[timing] $1: ${SECONDS} s since start ($(date '+%F %T'))"; }
@@ -189,3 +189,39 @@ echo "Running: ${cmd_parts[*]}"
 mark "command start"
 "${cmd_parts[@]}" 2>&1 | tee "${WORK_DIR}/${OUTPUT_PATH}/command.log"
 mark "command done"
+
+# --- offline eval of the new checkpoint ------------------------------------------------------
+# After a successful badfish_openpi.train run, score its final checkpoint on the held-out demos
+# (<config dataset>_eval, see eval_offline.py) while the GPU and the checkpoint are still here.
+# Writes eval.json / eval.log into the results. Never fails the job or blocks staging: it is
+# time-limited and its errors are only reported. AUTO_EVAL=0 turns it off.
+# Note: it rebuilds the config by name, so training overrides that change the model or data
+# (e.g. --model.action-horizon) are not applied; run eval_offline separately for those.
+auto_eval() {
+  local config="" i exp_dir step
+  for i in "${!cmd_parts[@]}"; do
+    [[ "${cmd_parts[$i]}" == "badfish_openpi.train" ]] && config="${cmd_parts[$((i + 1))]:-}"
+  done
+  [[ -n "${config}" ]] || return 0   # not a training command
+  exp_dir="$(find "${WORK_DIR}/checkpoints/${config}" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -n 1)"
+  step="$(find "${exp_dir:-/nonexistent}" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; 2>/dev/null \
+          | grep -E '^[0-9]+$' | sort -n | tail -n 1)"
+  if [[ -z "${step}" || ! -d "${exp_dir}/${step}/params" ]]; then
+    echo "auto eval: no checkpoint with params/ under checkpoints/${config}, skipping" >&2
+    return 0
+  fi
+  echo "Auto eval: ${config} ${exp_dir}/${step}"
+  mark "auto eval start"
+  timeout "${AUTO_EVAL_TIMEOUT_S:-3600}" python -m badfish_openpi.eval_offline --config "${config}" \
+      --checkpoint "${exp_dir}/${step}" --out "${OUTPUT_PATH}/eval.json" \
+      2>&1 | tee "${WORK_DIR}/${OUTPUT_PATH}/eval.log"
+  local status=$?
+  mark "auto eval done (exit ${status})"
+  return "${status}"
+}
+if [[ "${AUTO_EVAL:-1}" == "1" ]]; then
+  # `if !` also turns off set -e inside the function, so nothing in it can end the job.
+  if ! auto_eval; then
+    echo "auto eval failed or timed out (see eval.log); the checkpoint is staged regardless" >&2
+  fi
+fi

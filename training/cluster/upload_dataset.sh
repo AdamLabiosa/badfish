@@ -3,7 +3,7 @@
 # /staging/l/labiosa/badfish/datasets/, where train.sh unpacks them.
 #
 # Usage: ./training/cluster/upload_dataset.sh [tar ...]
-# Default: gut_fish_1201_wrist.tar and gut_fish_1201_wrist_eval.tar from preprocessing/datasets/badfish/.
+# Default: gut_fish_1210_wrist.tar and gut_fish_1210_wrist_eval.tar from preprocessing/datasets/badfish/.
 set -euo pipefail
 
 SUBMIT_HOST="${SUBMIT_HOST:-labiosa@ap2001.chtc.wisc.edu}"
@@ -11,8 +11,8 @@ STAGING_DIR="/staging/l/labiosa/badfish/datasets"
 
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 if [[ $# -eq 0 ]]; then
-  set -- preprocessing/datasets/badfish/gut_fish_1201_wrist.tar \
-         preprocessing/datasets/badfish/gut_fish_1201_wrist_eval.tar
+  set -- preprocessing/datasets/badfish/gut_fish_1210_wrist.tar \
+         preprocessing/datasets/badfish/gut_fish_1210_wrist_eval.tar
 fi
 for tar in "$@"; do
   [[ -f "$tar" ]] || { echo "Not found: $tar (convert with --tar first)" >&2; exit 1; }

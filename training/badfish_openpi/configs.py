@@ -25,7 +25,7 @@ from typing_extensions import override
 from badfish_openpi import policy
 
 # Written by preprocessing/convert_to_openpi.py; the job finds it at $HF_LEROBOT_HOME/<repo id>.
-DATASET = "badfish/gut_fish_1201_wrist"
+DATASET = "badfish/gut_fish_1210_wrist"
 PI05_BASE = "gs://openpi-assets/checkpoints/pi05_base/params"  # served from $OPENPI_DATA_HOME on CHTC
 
 

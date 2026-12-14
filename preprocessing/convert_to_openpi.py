@@ -19,12 +19,13 @@ Run it with the openpi converter venv (lerobot pinned to openpi's commit):
     uv pip install --python preprocessing/.venv-openpi/bin/python -r preprocessing/requirements-openpi.txt
 
     cd preprocessing
-    .venv-openpi/bin/python convert_to_openpi.py ../data_collection/recordings/12-01-2026 --dry-run
-    .venv-openpi/bin/python convert_to_openpi.py ../data_collection/recordings/12-01-2026 \\
-        --repo-id badfish/gut_fish_1201_wrist --holdout gut_fish_020 gut_fish_021 --tar
+    .venv-openpi/bin/python convert_to_openpi.py ../data_collection/recordings/12-{01,08,10}-2026 \\
+        --exclude gut_fish_023 --holdout gut_fish_020 gut_fish_021 gut_fish_064 gut_fish_065 \\
+        --max-gap 0.15 --dry-run
+    (then drop --dry-run and add --tar)
 
-That writes datasets/badfish/gut_fish_1201_wrist (training) and, for the held-out
-demos, datasets/badfish/gut_fish_1201_wrist_eval.  openpi finds a dataset at
+That writes datasets/badfish/gut_fish_1210_wrist (training) and, for the held-out
+demos, datasets/badfish/gut_fish_1210_wrist_eval.  openpi finds a dataset at
 $HF_LEROBOT_HOME/<repo-id>.
 """
 
@@ -130,7 +131,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("recordings", nargs="+", type=Path,
                    help="recording CSVs (or their _meta.json / base path), or folders to "
                         "take every recording in")
-    p.add_argument("--repo-id", default="badfish/gut_fish_1201_wrist",
+    p.add_argument("--repo-id", default="badfish/gut_fish_1210_wrist",
                    help="dataset id: openpi's config refers to it (training/badfish_openpi/configs.py)")
     p.add_argument("--output-dir", type=Path, default=DEFAULT_OUT,
                    help="datasets go to <output-dir>/<repo-id> (default: preprocessing/datasets)")

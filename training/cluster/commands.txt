@@ -1,1 +1,1 @@
-python*-m*badfish_openpi.train*pi05_badfish*--exp-name=pilot_2k*--num-train-steps=2000
+DATASETS=gut_fish_1210_wrist_eval.tar*python*-m*badfish_openpi.eval_offline*--config*pi05_badfish*--checkpoint*/staging/l/labiosa/badfish/checkpoints/pi05_badfish/gut_fish_v1_12838370/19999*--out*outputs/chtc/eval.json

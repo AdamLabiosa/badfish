@@ -1,8 +1,10 @@
 """Offline check of a trained policy on held-out demos: predicted vs. recorded action chunks.
 
     python -m badfish_openpi.eval_offline --config pi05_badfish \\
-        --checkpoint /staging/l/labiosa/badfish/checkpoints/<run>/<step> \\
-        --dataset badfish/gut_fish_1201_wrist_eval --out outputs/chtc/eval.json
+        --checkpoint /staging/l/labiosa/badfish/checkpoints/<run>/<step> --out outputs/chtc/eval.json
+
+The held-out demos default to the config's dataset + "_eval" (--dataset to change it).
+train.sh also runs this automatically at the end of every badfish_openpi.train job.
 
 For every --stride'th frame of each held-out episode it runs the policy on that
 frame's wrist image, state and task, exactly as a robot client would, and compares
@@ -72,8 +74,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default="pi05_badfish")
     p.add_argument("--checkpoint", required=True, help="a checkpoint step dir (with params/ and assets/)")
-    p.add_argument("--dataset", default="badfish/gut_fish_1201_wrist_eval",
-                   help="repo id under $HF_LEROBOT_HOME, or a path to the dataset folder")
+    p.add_argument("--dataset", default=None,
+                   help="repo id under $HF_LEROBOT_HOME, or a path to the dataset folder "
+                        "(default: the config's dataset + '_eval', convert_to_openpi.py --holdout)")
     p.add_argument("--stride", type=int, default=10, help="evaluate every n-th frame")
     p.add_argument("--out", type=pathlib.Path, help="write the results as JSON here")
     args = p.parse_args()
@@ -89,9 +92,12 @@ def main() -> int:
     policy = policy_config.create_trained_policy(config, args.checkpoint)
     horizon = config.model.action_horizon
 
-    root = pathlib.Path(args.dataset)
+    dataset = args.dataset or config.data.repo_id + "_eval"
+    root = pathlib.Path(dataset)
     if not root.is_dir():
-        root = pathlib.Path(os.environ.get("HF_LEROBOT_HOME", "~/.cache/huggingface/lerobot")).expanduser() / args.dataset
+        root = pathlib.Path(os.environ.get("HF_LEROBOT_HOME", "~/.cache/huggingface/lerobot")).expanduser() / dataset
+    if not (root / "meta" / "tasks.jsonl").is_file():
+        raise SystemExit(f"no held-out dataset at {root}")
     episodes = load_episodes(root)
     if not episodes:
         raise SystemExit(f"no episodes under {root}")
